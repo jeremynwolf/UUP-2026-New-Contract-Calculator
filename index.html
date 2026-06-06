@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SUNY PSU Raise Calculator — A11570</title>
+<style>
+  :root{
+    --navy:#1f4e78; --ltblue:#eef3f8; --gold:#fff2cc; --green:#e2efda;
+    --line:#d4dbe4; --ink:#1c2733; --muted:#5b6b7b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);background:#f4f6f9;line-height:1.45;padding:24px}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:22px;color:var(--navy);margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 20px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:20px;
+    box-shadow:0 1px 3px rgba(0,0,0,.04)}
+  h2{font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy);
+    margin:0 0 14px;border-bottom:2px solid var(--ltblue);padding-bottom:6px}
+  .inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px}
+  .field input,.field select{width:100%;padding:9px 10px;border:1px solid #c9a227;background:var(--gold);
+    border-radius:6px;font-size:14px;font-weight:600;color:var(--ink)}
+  .field .auto{background:var(--green);border-color:#9bbb84;font-weight:700}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 9px;border:1px solid var(--line);text-align:right;white-space:nowrap}
+  th{background:var(--navy);color:#fff;font-weight:600;text-align:center}
+  td:first-child,th:first-child{text-align:left}
+  tbody tr:nth-child(even){background:var(--ltblue)}
+  tr.baseline td,tr.final td{font-weight:700}
+  tr.final td{background:var(--green)!important}
+  .num{font-variant-numeric:tabular-nums}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .stat{background:var(--green);border:1px solid #9bbb84;border-radius:8px;padding:12px 14px}
+  .stat .k{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+  .stat .v{font-size:20px;font-weight:700;color:var(--navy);margin-top:3px;font-variant-numeric:tabular-nums}
+  .notes{font-size:12px;color:var(--muted)}
+  .notes li{margin-bottom:5px}
+  .muted{color:var(--muted)}
+  .pos{color:#1f7a3f}
+  @media print{body{background:#fff;padding:0}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SUNY PSU Raise Calculator</h1>
+  <p class="sub">NYS Assembly Bill A11570 — 2026 negotiated agreement (Professional Services Unit). Fill in the gold cells; everything updates live. Amounts are added to base salary unless noted.</p>
+
+  <div class="card">
+    <h2>Inputs</h2>
+    <div class="inputs">
+      <div class="field"><label>Current annual salary (as of 6/30/2026)</label>
+        <input type="number" id="salary" value="0" min="0" step="1"></div>
+      <div class="field"><label>Start date (continuous service at campus)</label>
+        <input type="date" id="start" value=""></div>
+      <div class="field"><label>Professional obligation</label>
+        <select id="obligation"><option>Academic</option><option>Calendar-College</option></select></div>
+      <div class="field"><label>Employment status</label>
+        <select id="status"><option>Full-time</option><option>Part-time</option></select></div>
+      <div class="field"><label>Service-award-eligible title?</label>
+        <select id="title"><option>Yes</option><option>No</option></select></div>
+      <div class="field"><label>Location pay area</label>
+        <select id="location"><option>None</option><option>Downstate</option><option>Mid-Hudson</option></select></div>
+      <div class="field"><label>Qualifying night shift (inconvenience pay)?</label>
+        <select id="night"><option>No</option><option>Yes</option></select></div>
+      <div class="field"><label>Years of service as of 6/30/2026 (auto)</label>
+        <input class="auto" id="yos" readonly></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Salary Projection (added to base salary)</h2>
+    <table id="proj">
+      <thead><tr>
+        <th>Contract Year</th><th>Effective</th><th>Base (prior 6/30)</th><th>ATB %</th>
+        <th>ATB raise</th><th>FT lump→base</th><th>7-yr award</th><th>12-yr award</th>
+        <th>17-yr award</th><th>New salary</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Summary</h2>
+    <div class="summary" id="summary"></div>
+  </div>
+
+  <div class="card">
+    <h2>Annual extras — paid separately, NOT added to base salary</h2>
+    <table id="extras">
+      <thead><tr><th>Item</th><th>2026</th><th>2027</th><th>2028</th><th>2029</th><th>2030</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card notes">
+    <h2>Assumptions &amp; notes</h2>
+    <ul>
+      <li>ATB raises: <b>4.5% / 4.0% / 3.5% / 3.0% / 3.0%</b>, applied to the prior June 30 base and rounded to the nearest dollar.</li>
+      <li>Academic-year staff take the ATB <b>~Sept 1</b>; calendar/college-year staff <b>~July 1</b> (2026 is technically July 2). The percentage is identical either way.</li>
+      <li>Service awards (full-time, eligible titles): 7-yr ladder $1,000→1,250→1,500→1,750; 12-yr ladder $800→1,150→1,500; 17-yr $750. You only ever receive the <b>difference</b> up to the new amount.</li>
+      <li>Any award you already qualified for as of 6/30/2026 is assumed already inside your current salary, so only future step-ups are added.</li>
+      <li>Full-time lump sums ($450 in 2027, $500 in 2030) are added to base. Part-time lump sums ($225/$250) are one-time and not added to base.</li>
+      <li><b>Not modeled:</b> the 0.5% discretionary trustee pools (2028–2031), part-time $500 service-award lump sums, PGY salary schedules, and minimum-salary floors.</li>
+      <li>All increases are subject to ratification and may be withheld per §2.18 / §3.5. This is an estimate, not an official figure.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => (n<0?"(":"") + "$" + Math.abs(Math.round(n)).toLocaleString() + (n<0?")":"");
+const pct = x => (x*100).toFixed(1) + "%";
+
+// add whole months to a date (clamp day), mirrors Excel EDATE
+function edate(d, months){
+  const y = d.getFullYear(), m = d.getMonth() + months, day = d.getDate();
+  const nd = new Date(y, m, 1);
+  const last = new Date(nd.getFullYear(), nd.getMonth()+1, 0).getDate();
+  nd.setDate(Math.min(day, last));
+  return nd;
+}
+const D = (y,m,dd) => new Date(y, m-1, dd);
+
+const l7  = x => x>=D(2029,7,1)?1750 : x>=D(2028,7,1)?1500 : x>=D(2027,7,1)?1250 : x>=D(2024,7,1)?1000 : 0;
+const l12 = x => x>=D(2028,7,1)?1500 : x>=D(2027,7,1)?1150 : x>=D(2025,7,1)? 800 : 0;
+const l17 = x => x>=D(2029,7,1)? 750 : 0;
+
+function compute(){
+  const salary = +$("salary").value || 0;
+  const start  = new Date($("start").value + "T00:00:00");
+  const academic = $("obligation").value === "Academic";
+  const ft = $("status").value === "Full-time";
+  const eligible = ($("title").value === "Yes") && ft;
+  const loc = $("location").value, night = $("night").value === "Yes";
+
+  // years of service display
+  const yos = (D(2026,6,30) - start) / (365.25*864e5);
+  $("yos").value = isFinite(yos) ? yos.toFixed(1) + " yrs" : "";
+
+  const cum = (fn, mons, ev) => (eligible && ev >= edate(start, mons)) ? fn(ev) : 0;
+
+  const rates = [0.045,0.04,0.035,0.03,0.03];
+  let base = salary;
+  let pN = cum(l7,84,D(2026,6,30)), pO = cum(l12,144,D(2026,6,30)), pP = cum(l17,204,D(2026,6,30));
+
+  const tb = $("proj").querySelector("tbody");
+  tb.innerHTML = "";
+  const baseRow = `<tr class="baseline"><td>Start — 6/30/2026</td><td></td><td class="num">${fmt(salary)}</td>
+     <td></td><td></td><td></td><td></td><td></td><td></td><td class="num">${fmt(salary)}</td></tr>`;
+  tb.insertAdjacentHTML("beforeend", baseRow);
+
+  for(let i=0;i<5;i++){
+    const y = 2026+i, rate = rates[i], ev = D(y+1,6,30);
+    const post = Math.round(base*(1+rate));
+    const atb = post - base;
+    const lump = (ft && y===2027)?450 : (ft && y===2030)?500 : 0;
+    const N = cum(l7,84,ev), O = cum(l12,144,ev), P = cum(l17,204,ev);
+    const g = N-pN, h = O-pO, ii = P-pP;
+    const newSal = post + lump + g + h + ii;
+    const eff = academic ? `Sep 1, ${y}` : `Jul 1, ${y}`;
+    const dash = v => v ? fmt(v) : '<span class="muted">—</span>';
+    const cls = (i===4)?' class="final"':'';
+    tb.insertAdjacentHTML("beforeend",
+      `<tr${cls}><td>Year ${y}</td><td>${eff}</td><td class="num">${fmt(base)}</td>
+       <td class="num">${pct(rate)}</td><td class="num pos">+${fmt(atb)}</td>
+       <td class="num">${dash(lump)}</td><td class="num">${dash(g)}</td>
+       <td class="num">${dash(h)}</td><td class="num">${dash(ii)}</td>
+       <td class="num">${fmt(newSal)}</td></tr>`);
+    base = newSal; pN=N; pO=O; pP=P;
+  }
+
+  const finalSal = base, totalInc = finalSal - salary;
+  const totalPct = salary ? finalSal/salary - 1 : 0;
+  const annual = salary ? Math.pow(finalSal/salary, 1/5) - 1 : 0;
+  $("summary").innerHTML = [
+    ["Starting salary", fmt(salary)],
+    ["Final base salary (2030)", fmt(finalSal)],
+    ["Total $ increase", "+"+fmt(totalInc)],
+    ["Total % increase", pct(totalPct)],
+    ["Equiv. annual rate (5 yrs)", pct(annual)],
+  ].map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+
+  // extras
+  const dn=[4150,4316,4467,4601,4739], mh=[2150,2236,2314,2383,2454];
+  const locVals = i => loc==="Downstate"?dn[i] : loc==="Mid-Hudson"?mh[i] : 0;
+  const incVals = () => night ? 825 : 0;
+  const ptVals  = i => !ft ? ([0,225,0,0,250][i]) : 0;
+  const exRow = (label, fn) => {
+    let cells = "";
+    for(let i=0;i<5;i++){ const v=fn(i); cells += `<td class="num">${v?fmt(v):'<span class="muted">—</span>'}</td>`; }
+    return `<tr><td>${label}</td>${cells}</tr>`;
+  };
+  $("extras").querySelector("tbody").innerHTML =
+    exRow("Location pay (annual stipend; retirement-creditable)", locVals) +
+    exRow("Inconvenience / night-shift pay (annual, from 7/2/2026)", incVals) +
+    exRow("Part-time one-time lump sum (if part-time)", ptVals);
+}
+
+document.querySelectorAll("input,select").forEach(el => el.addEventListener("input", compute));
+compute();
+</script>
+</body>
+</html>
