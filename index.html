@@ -65,6 +65,8 @@
         <select id="location"><option>None</option><option>Downstate</option><option>Mid-Hudson</option></select></div>
       <div class="field"><label>Qualifying night shift (inconvenience pay)?</label>
         <select id="night"><option>No</option><option>Yes</option></select></div>
+      <div class="field"><label>Master's degree or higher?</label>
+        <select id="masters"><option>No</option><option>Yes</option></select></div>
       <div class="field"><label>Years of service as of 6/30/2026 (auto)</label>
         <input class="auto" id="yos" readonly></div>
     </div>
@@ -135,6 +137,7 @@ function compute(){
   const ft = $("status").value === "Full-time";
   const eligible = ($("title").value === "Yes") && ft;
   const loc = $("location").value, night = $("night").value === "Yes";
+  const masters = $("masters").value === "Yes";
 
   // years of service display
   const yos = (D(2026,6,30) - start) / (365.25*864e5);
@@ -188,6 +191,7 @@ function compute(){
   const locVals = i => loc==="Downstate"?dn[i] : loc==="Mid-Hudson"?mh[i] : 0;
   const incVals = () => night ? 825 : 0;
   const ptVals  = i => !ft ? ([0,225,0,0,250][i]) : 0;
+  const hedVals = i => masters ? ([0,600,600,600,600][i]) : 0;
   const exRow = (label, fn) => {
     let cells = "";
     for(let i=0;i<5;i++){ const v=fn(i); cells += `<td class="num">${v?fmt(v):'<span class="muted">—</span>'}</td>`; }
@@ -196,6 +200,7 @@ function compute(){
   $("extras").querySelector("tbody").innerHTML =
     exRow("Location pay (annual stipend; retirement-creditable)", locVals) +
     exRow("Inconvenience / night-shift pay (annual, from 7/2/2026)", incVals) +
+    exRow("Higher-education differential (master's degree or higher, from 7/1/2027)", hedVals) +
     exRow("Part-time one-time lump sum (if part-time)", ptVals);
 }
 
