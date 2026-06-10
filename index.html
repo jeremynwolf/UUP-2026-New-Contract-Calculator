@@ -175,23 +175,30 @@ function compute(){
     base = newSal; pN=N; pO=O; pP=P;
   }
 
-  const finalSal = base, totalInc = finalSal - salary;
-  const totalPct = salary ? finalSal/salary - 1 : 0;
-  const annual = salary ? Math.pow(finalSal/salary, 1/5) - 1 : 0;
-  $("summary").innerHTML = [
+  const finalSal = base;
+  const hedAnnual = masters ? (ft ? 600 : 300) : 0;   // recurring differential by 2030 (not in base)
+  const effective = finalSal + hedAnnual;
+  const totalInc = effective - salary;
+  const totalPct = salary ? effective/salary - 1 : 0;
+  const annual = salary ? Math.pow(effective/salary, 1/5) - 1 : 0;
+  const stats = [
     ["Starting salary", fmt(salary)],
     ["Final base salary (2030)", fmt(finalSal)],
+  ];
+  if (hedAnnual) stats.push(["Final total comp (incl. differential)", fmt(effective)]);
+  stats.push(
     ["Total $ increase", "+"+fmt(totalInc)],
     ["Total % increase", pct(totalPct)],
-    ["Equiv. annual rate (5 yrs)", pct(annual)],
-  ].map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+    ["Equiv. annual rate (5 yrs)", pct(annual)]
+  );
+  $("summary").innerHTML = stats.map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
 
   // extras
   const dn=[4150,4316,4467,4601,4739], mh=[2150,2236,2314,2383,2454];
   const locVals = i => loc==="Downstate"?dn[i] : loc==="Mid-Hudson"?mh[i] : 0;
   const incVals = () => night ? 825 : 0;
   const ptVals  = i => !ft ? ([0,225,0,0,250][i]) : 0;
-  const hedVals = i => masters ? ([0,600,600,600,600][i]) : 0;
+  const hedVals = i => (masters && i>=1) ? (ft ? 600 : 300) : 0;
   const exRow = (label, fn) => {
     let cells = "";
     for(let i=0;i<5;i++){ const v=fn(i); cells += `<td class="num">${v?fmt(v):'<span class="muted">—</span>'}</td>`; }
